@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jelajah Waktu — Masuk ke Dunia Sejarah</title>
+<link rel="stylesheet" href="css/gaya.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- HUD -->
+<div id="hud" hidden>
+  <div id="hudKiri" class="panel">
+    <div id="hZaman">—</div>
+    <div id="hLokasi">—</div>
+    <div id="hTahun">—</div>
+  </div>
+  <div id="hudKanan" class="panel">
+    <div id="hJam"><span id="hIkonJam">☀️</span> <b id="hPukul">08.00</b> <span id="hFase">Pagi</span></div>
+    <div id="hArtefak">✦ Artefak <b id="hJumlah">0/0</b></div>
+    <div id="hFps"></div>
+  </div>
+  <div id="misi" class="panel" hidden>
+    <div class="kecil">MISI</div>
+    <div id="misiJudul"></div>
+    <div id="misiLangkah"></div>
+  </div>
+  <div id="petaBungkus"><canvas id="peta" width="180" height="180"></canvas><span id="utara">U</span></div>
+  <div id="bidik"></div>
+  <div id="isyarat" hidden>✦ Ada sesuatu yang berkilau di dekat sini…</div>
+  <div id="petunjuk" hidden><kbd>E</kbd> <span id="petunjukTeks"></span></div>
+  <div id="bantuan">
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> jalan · <kbd>Shift</kbd> lari · <kbd>Spasi</kbd> lompat · <kbd>E</kbd> interaksi · <kbd>B</kbd> buku · <kbd>V</kbd> sudut pandang · <kbd>T</kbd> percepat waktu · <kbd>Esc</kbd> menu
+  </div>
+  <div id="kunciTetikus" hidden>Klik layar untuk mengendalikan kamera dengan tetikus</div>
+</div>
+
+<!-- Dialog NPC -->
+<div id="dialog" class="panel" hidden>
+  <div id="dNama"></div><div id="dPeran"></div>
+  <div id="dTeks"></div>
+  <div id="dLanjut"><kbd>E</kbd> / klik untuk lanjut</div>
+</div>
+
+<!-- Kartu fakta -->
+<div id="kartu" class="modal" hidden>
+  <div class="lembar kartu">
+    <div class="kecil">ARTEFAK DITEMUKAN</div>
+    <div id="kIkon"></div>
+    <h2 id="kJudul"></h2>
+    <div id="kTag" class="tag"></div>
+    <p id="kTeks"></p>
+    <div class="kecil">Tersimpan di Buku Catatan Sejarah</div>
+    <button id="kTutup" class="utama">Lanjut menjelajah</button>
+  </div>
+</div>
+
+<!-- Buku Catatan Sejarah -->
+<div id="buku" class="modal" hidden>
+  <div class="lembar buku">
+    <button class="tutup" data-tutup>✕</button>
+    <h2>Buku Catatan Sejarah</h2>
+    <div id="bRingkas" class="kecil"></div>
+    <div id="bTab"></div>
+    <div id="bIsi"></div>
+    <div class="catatan">Tata letak bangunan dalam game adalah rekonstruksi artistik, bukan denah akurat. Penduduk yang berbicara adalah tokoh rekaan.</div>
+  </div>
+</div>
+
+<!-- Kuis -->
+<div id="kuis" class="modal" hidden>
+  <div class="lembar kuis">
+    <div class="kecil" id="qKepala"></div>
+    <h2 id="qTanya"></h2>
+    <div id="qPilihan"></div>
+    <div id="qUmpan"></div>
+    <button id="qLanjut" class="utama" hidden>Lanjut</button>
+  </div>
+</div>
+
+<!-- Gerbang pulang -->
+<div id="gerbang" class="modal" hidden>
+  <div class="lembar kecilLembar">
+    <h2>Gerbang Waktu</h2>
+    <p id="gTeks"></p>
+    <button id="gKuis" class="utama">Ikuti kuis zaman ini</button>
+    <button id="gPulang">Kembali ke Aula Waktu</button>
+    <button data-tutup>Tetap di sini</button>
+  </div>
+</div>
+
+<!-- Menu jeda + pengaturan -->
+<div id="jeda" class="modal" hidden>
+  <div class="lembar kecilLembar">
+    <h2>Jeda</h2>
+    <button id="jLanjut" class="utama">Lanjutkan</button>
+    <button id="jBuku">Buku Catatan Sejarah</button>
+    <button id="jAula">Kembali ke Aula Waktu</button>
+    <fieldset>
+      <legend>Pengaturan</legend>
+      <label>Kualitas grafis
+        <select id="sKualitas"><option value="rendah">Rendah (paling ringan)</option><option value="sedang">Sedang</option><option value="tinggi">Tinggi</option></select>
+      </label>
+      <label class="baris"><input type="checkbox" id="sBayangan"> Bayangan</label>
+      <label>Jarak pandang <input type="range" id="sPandang" min="0.5" max="1.5" step="0.1"></label>
+      <label>Volume suara <input type="range" id="sVolume" min="0" max="1" step="0.05"></label>
+      <label>Kepekaan tetikus <input type="range" id="sPeka" min="0.3" max="2.5" step="0.1"></label>
+      <label class="baris"><input type="checkbox" id="sFps"> Tampilkan FPS</label>
+    </fieldset>
+    <button id="jHapus" class="bahaya">Hapus semua kemajuan</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="pudar"></div>
+
+<!-- Layar muat -->
+<div id="muat" hidden>
+  <div class="muatIsi">
+    <div id="mIkon">⏳</div>
+    <h1 id="mJudul">Memuat…</h1>
+    <div id="mSub"></div>
+    <div class="batang"><div id="mIsi"></div></div>
+    <div id="mLangkah">Menyiapkan…</div>
+    <div id="mTip" class="kecil"></div>
+  </div>
+</div>
+
+<!-- Layar judul -->
+<div id="judul">
+  <div class="judulIsi">
+    <div class="kecil">PROJECT 6 · PETUALANGAN SEJARAH 3D</div>
+    <h1>Jelajah Waktu</h1>
+    <p class="sub">Masuk ke dunia sejarah: Trowulan abad ke-14, Batavia abad ke-17, dan Jakarta 17 Agustus 1945.</p>
+    <button id="tMulai" class="utama besar">Mulai Menjelajah</button>
+    <div class="kontrol">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> jalan</span><span><kbd>Tetikus</kbd> lihat sekitar</span><span><kbd>Shift</kbd> lari</span><span><kbd>Spasi</kbd> lompat</span><span><kbd>E</kbd> bicara / ambil</span><span><kbd>B</kbd> buku catatan</span>
+    </div>
+    <p class="catatan">Catatan: tata letak bangunan adalah rekonstruksi artistik, bukan denah akurat. Penduduk yang berbicara adalah tokoh rekaan; fakta sejarah ada di kartu artefak.</p>
+    <div id="tGalat" class="galat" hidden></div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
